@@ -50,8 +50,9 @@
             <Separator/>
 
             <Button Content="⟳ Refresh" Command="{Binding RefreshCommand}" Padding="8,4" Margin="0,0,4,0"/>
-            <Button Content="Advanced filters" Command="{Binding ToggleAdvancedFiltersCommand}" Padding="8,4" Margin="0,0,8,0"/>
-            <Button Content="Reset filters" Command="{Binding ResetFiltersCommand}" Padding="8,4" Margin="0,0,8,0"/>
+            <Button Content="Advanced filters" Command="{Binding ToggleAdvancedFiltersCommand}" Padding="8,4" Margin="0,0,4,0"/>
+            <Button Content="Reset filters" Command="{Binding ResetFiltersCommand}" Padding="8,4" Margin="0,0,4,0"/>
+            <ToggleButton Content="🚀 Since last start" IsChecked="{Binding SinceLastStartEnabled}" Padding="8,4" Margin="0,0,8,0"/>
 
             <Separator/>
 
@@ -127,6 +128,7 @@
                       ItemsSource="{Binding Logs}"
                       AutoGenerateColumns="False"
                       IsReadOnly="True"
+                      ClipboardCopyMode="None"
                       CanUserSortColumns="True"
                       SelectionMode="Extended"
                       VirtualizingPanel.IsVirtualizing="True"

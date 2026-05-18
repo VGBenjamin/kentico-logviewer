@@ -149,4 +149,27 @@ public class LogRepository : ILogRepository
         where.Add($"{columnName} LIKE @{columnName}");
         parameters.Add(columnName, $"%{value}%");
     }
+
+    public async Task<DateTime?> GetLastAppStartTimeAsync(
+        string connectionString,
+        string tableName,
+        int commandTimeout = 30,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateTableName(tableName);
+
+        var sql = $"""
+            SELECT TOP 1 EventTime
+            FROM [{tableName}]
+            WHERE Source = @Source AND EventCode = @EventCode
+            ORDER BY EventID DESC
+            """;
+
+        await using var conn = new SqlConnection(connectionString);
+        var cmd = new CommandDefinition(sql,
+            new { Source = "Application_Start", EventCode = "STARTAPP" },
+            cancellationToken: cancellationToken,
+            commandTimeout: commandTimeout);
+        return await conn.QuerySingleOrDefaultAsync<DateTime?>(cmd);
+    }
 }

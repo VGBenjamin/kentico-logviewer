@@ -23,4 +23,10 @@ public interface ILogRepository
         string connectionString,
         string tableName,
         CancellationToken cancellationToken = default);
+
+    Task<DateTime?> GetLastAppStartTimeAsync(
+        string connectionString,
+        string tableName,
+        int commandTimeout = 30,
+        CancellationToken cancellationToken = default);
 }

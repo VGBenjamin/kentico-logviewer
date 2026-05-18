@@ -13,6 +13,7 @@ public partial class MainViewModel : ObservableObject
 {
     private readonly IConnectionStore _connectionStore;
     private readonly ILogRepository _repository;
+    private readonly IAppSettingsStore _settingsStore;
     private readonly DispatcherTimer _refreshTimer;
 
     private System.Threading.CancellationTokenSource? _loadCts;
@@ -31,6 +32,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _autoRefreshEnabled;
     [ObservableProperty] private int _autoRefreshInterval = 30;
     [ObservableProperty] private bool _showAdvancedFilters;
+    [ObservableProperty] private bool _sinceLastStartEnabled;
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
@@ -38,10 +40,11 @@ public partial class MainViewModel : ObservableObject
 
     public int[] RefreshIntervals { get; } = [5, 10, 30, 60];
 
-    public MainViewModel(IConnectionStore connectionStore, ILogRepository repository)
+    public MainViewModel(IConnectionStore connectionStore, ILogRepository repository, IAppSettingsStore settingsStore)
     {
         _connectionStore = connectionStore;
         _repository = repository;
+        _settingsStore = settingsStore;
 
         _refreshTimer = new DispatcherTimer();
         _refreshTimer.Tick += async (_, _) => await LoadLogsAsync();
@@ -49,6 +52,80 @@ public partial class MainViewModel : ObservableObject
         Filter.FilterChanged += async (_, _) => await LoadLogsAsync();
 
         LoadConnections();
+        RestoreSettings();
+    }
+
+    public void SaveSettings()
+    {
+        var settings = new AppSettings
+        {
+            SelectedConnectionId = SelectedConnection?.Id,
+            AutoRefreshEnabled = AutoRefreshEnabled,
+            AutoRefreshInterval = AutoRefreshInterval,
+            ShowAdvancedFilters = ShowAdvancedFilters,
+            SinceLastStartEnabled = SinceLastStartEnabled,
+            EventIdMinFilter = Filter.EventIdMinFilter,
+            EventIdMaxFilter = Filter.EventIdMaxFilter,
+            FilterTypeE = Filter.FilterTypeE,
+            FilterTypeW = Filter.FilterTypeW,
+            FilterTypeI = Filter.FilterTypeI,
+            DateFrom = Filter.DateFrom,
+            DateFromTimeStr = Filter.DateFromTimeStr,
+            DateTo = Filter.DateTo,
+            DateToTimeStr = Filter.DateToTimeStr,
+            SourceFilter = Filter.SourceFilter,
+            EventCodeFilter = Filter.EventCodeFilter,
+            EventDescriptionFilter = Filter.EventDescriptionFilter,
+            UserIdFilter = Filter.UserIdFilter,
+            UserNameFilter = Filter.UserNameFilter,
+            IpAddressFilter = Filter.IpAddressFilter,
+            EventUrlFilter = Filter.EventUrlFilter,
+            EventMachineNameFilter = Filter.EventMachineNameFilter,
+            EventUserAgentFilter = Filter.EventUserAgentFilter,
+            EventUrlReferrerFilter = Filter.EventUrlReferrerFilter,
+        };
+
+        _settingsStore.Save(settings);
+    }
+
+    private void RestoreSettings()
+    {
+        var s = _settingsStore.Load();
+
+        AutoRefreshInterval = s.AutoRefreshInterval;
+        ShowAdvancedFilters = s.ShowAdvancedFilters;
+        SinceLastStartEnabled = s.SinceLastStartEnabled;
+
+        Filter.EventIdMinFilter = s.EventIdMinFilter;
+        Filter.EventIdMaxFilter = s.EventIdMaxFilter;
+        Filter.FilterTypeE = s.FilterTypeE;
+        Filter.FilterTypeW = s.FilterTypeW;
+        Filter.FilterTypeI = s.FilterTypeI;
+        Filter.DateFrom = s.DateFrom;
+        Filter.DateFromTimeStr = s.DateFromTimeStr;
+        Filter.DateTo = s.DateTo;
+        Filter.DateToTimeStr = s.DateToTimeStr;
+        Filter.SourceFilter = s.SourceFilter;
+        Filter.EventCodeFilter = s.EventCodeFilter;
+        Filter.EventDescriptionFilter = s.EventDescriptionFilter;
+        Filter.UserIdFilter = s.UserIdFilter;
+        Filter.UserNameFilter = s.UserNameFilter;
+        Filter.IpAddressFilter = s.IpAddressFilter;
+        Filter.EventUrlFilter = s.EventUrlFilter;
+        Filter.EventMachineNameFilter = s.EventMachineNameFilter;
+        Filter.EventUserAgentFilter = s.EventUserAgentFilter;
+        Filter.EventUrlReferrerFilter = s.EventUrlReferrerFilter;
+
+        // Restore selected connection after filters so the initial load uses restored filters
+        if (s.SelectedConnectionId is not null)
+        {
+            var match = Connections.FirstOrDefault(c => c.Id == s.SelectedConnectionId);
+            if (match is not null)
+                SelectedConnection = match;
+        }
+
+        // Enable auto-refresh last to avoid premature timer start
+        AutoRefreshEnabled = s.AutoRefreshEnabled;
     }
 
     private void LoadConnections()
@@ -88,10 +165,19 @@ public partial class MainViewModel : ObservableObject
     private async Task Refresh() => await LoadLogsAsync();
 
     [RelayCommand]
-    private void ResetFilters() => Filter.Reset();
+    private void ResetFilters()
+    {
+        SinceLastStartEnabled = false;
+        Filter.Reset();
+    }
 
     [RelayCommand]
     private void ToggleAdvancedFilters() => ShowAdvancedFilters = !ShowAdvancedFilters;
+
+    partial void OnSinceLastStartEnabledChanged(bool value)
+    {
+        _ = LoadLogsAsync();
+    }
 
     [RelayCommand]
     private void CopySelected()
@@ -130,6 +216,18 @@ public partial class MainViewModel : ObservableObject
         try
         {
             var filter = Filter.BuildFilter();
+
+            if (SinceLastStartEnabled)
+            {
+                var startTime = await _repository.GetLastAppStartTimeAsync(
+                    connectionString,
+                    SelectedConnection.TableName,
+                    SelectedConnection.CommandTimeout,
+                    token);
+
+                if (startTime is not null)
+                    filter.DateFrom = startTime.Value;
+            }
             var results = await _repository.GetLogsAsync(
                 connectionString,
                 SelectedConnection.TableName,

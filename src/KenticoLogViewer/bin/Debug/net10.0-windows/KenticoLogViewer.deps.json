@@ -9,7 +9,7 @@
       "KenticoLogViewer/1.0.0": {
         "dependencies": {
           "CommunityToolkit.Mvvm": "8.4.2",
-          "Dapper": "2.1.72",
+          "Dapper": "2.1.79",
           "Microsoft.Data.SqlClient": "6.1.5"
         },
         "runtime": {
@@ -50,11 +50,11 @@
           }
         }
       },
-      "Dapper/2.1.72": {
+      "Dapper/2.1.79": {
         "runtime": {
           "lib/net10.0/Dapper.dll": {
             "assemblyVersion": "2.0.0.0",
-            "fileVersion": "2.1.72.10375"
+            "fileVersion": "2.1.79.29349"
           }
         }
       },
@@ -379,12 +379,12 @@
       "path": "communitytoolkit.mvvm/8.4.2",
       "hashPath": "communitytoolkit.mvvm.8.4.2.nupkg.sha512"
     },
-    "Dapper/2.1.72": {
+    "Dapper/2.1.79": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-ns4mGqQd9a/MhP8m6w556vVlZIa0/MfUu03zrxjZC/jlr1uVCsUac8bkdB+Fs98Llbd56rRSo1eZH5VVmeGZyw==",
-      "path": "dapper/2.1.72",
-      "hashPath": "dapper.2.1.72.nupkg.sha512"
+      "sha512": "sha512-8YijbzgTfmqmQOnVNorYM6K++pxqnW3nJ4aC1sRHzxUA2CcuoJ9gsTem3kgBnPRMc38zZHl4Esb6hAezXIEEuw==",
+      "path": "dapper/2.1.79",
+      "hashPath": "dapper.2.1.79.nupkg.sha512"
     },
     "Microsoft.Bcl.AsyncInterfaces/8.0.0": {
       "type": "package",

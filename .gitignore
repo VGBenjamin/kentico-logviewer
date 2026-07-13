@@ -370,3 +370,6 @@ FodyWeavers.xsd
 # JetBrains Rider
 *.sln.iml
 .idea/
+
+# Claude Code local worktrees / tooling
+.claude/worktrees/

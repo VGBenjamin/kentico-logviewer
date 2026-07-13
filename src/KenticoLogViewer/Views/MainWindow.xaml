@@ -291,6 +291,20 @@
             <StatusBarItem>
                 <TextBlock Text="{Binding LastRefresh}"/>
             </StatusBarItem>
+            <Separator/>
+            <!-- Pagination -->
+            <StatusBarItem>
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="⏮ First" Command="{Binding FirstPageCommand}"
+                            Padding="8,2" Margin="0,0,4,0"/>
+                    <Button Content="◀ Previous" Command="{Binding PreviousPageCommand}"
+                            Padding="8,2" Margin="0,0,4,0"/>
+                    <TextBlock Text="{Binding PageInfo}" VerticalAlignment="Center"
+                               MinWidth="60" TextAlignment="Center" Margin="0,0,4,0"/>
+                    <Button Content="Next ▶" Command="{Binding NextPageCommand}"
+                            Padding="8,2"/>
+                </StackPanel>
+            </StatusBarItem>
         </StatusBar>
     </Grid>
 </Window>

@@ -7,9 +7,10 @@ public interface ILogRepository
     Task<IReadOnlyList<EventLogEntry>> GetLogsAsync(
         string connectionString,
         string tableName,
-        int maxRows,
+        int pageSize,
         LogFilter filter,
         int commandTimeout = 30,
+        int page = 0,
         CancellationToken cancellationToken = default);
 
     Task<EventLogEntry?> GetByIdAsync(

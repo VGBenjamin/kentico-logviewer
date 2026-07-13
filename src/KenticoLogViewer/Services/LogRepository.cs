@@ -20,21 +20,28 @@ public class LogRepository : ILogRepository
     public async Task<IReadOnlyList<EventLogEntry>> GetLogsAsync(
         string connectionString,
         string tableName,
-        int maxRows,
+        int pageSize,
         LogFilter filter,
         int commandTimeout = 30,
+        int page = 0,
         CancellationToken cancellationToken = default)
     {
         ValidateTableName(tableName);
 
+        if (page < 0) page = 0;
+        if (pageSize < 1) pageSize = 1;
+
         var (whereClause, parameters) = BuildWhereClause(filter);
-        parameters.Add("MaxRows", maxRows);
+        parameters.Add("Offset", page * pageSize);
+        parameters.Add("PageSize", pageSize);
 
         var sql = $"""
-            SELECT TOP (@MaxRows) {GridColumns}
+            SELECT {GridColumns}
             FROM [{tableName}]
             {whereClause}
             ORDER BY EventID DESC
+            OFFSET @Offset ROWS
+            FETCH NEXT @PageSize ROWS ONLY
             """;
 
         await using var conn = new SqlConnection(connectionString);

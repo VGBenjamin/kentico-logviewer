@@ -34,6 +34,21 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _showAdvancedFilters;
     [ObservableProperty] private bool _sinceLastStartEnabled;
 
+    [ObservableProperty] private int _currentPage;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(PreviousPageCommand))]
+    [NotifyCanExecuteChangedFor(nameof(FirstPageCommand))]
+    private bool _canGoPrevious;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(NextPageCommand))]
+    private bool _canGoNext;
+
+    public string PageInfo => $"Page {CurrentPage + 1}";
+
+    partial void OnCurrentPageChanged(int value) => OnPropertyChanged(nameof(PageInfo));
+
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
     partial void OnErrorMessageChanged(string value) => OnPropertyChanged(nameof(HasError));
@@ -49,7 +64,7 @@ public partial class MainViewModel : ObservableObject
         _refreshTimer = new DispatcherTimer();
         _refreshTimer.Tick += async (_, _) => await LoadLogsAsync();
 
-        Filter.FilterChanged += async (_, _) => await LoadLogsAsync();
+        Filter.FilterChanged += async (_, _) => await ReloadFirstPageAsync();
 
         LoadConnections();
         RestoreSettings();
@@ -140,7 +155,7 @@ public partial class MainViewModel : ObservableObject
     partial void OnSelectedConnectionChanged(ConnectionConfig? value)
     {
         if (value is not null)
-            _ = LoadLogsAsync();
+            _ = ReloadFirstPageAsync();
     }
 
     partial void OnAutoRefreshEnabledChanged(bool value)
@@ -164,6 +179,29 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task Refresh() => await LoadLogsAsync();
 
+    [RelayCommand(CanExecute = nameof(CanGoNext))]
+    private async Task NextPage()
+    {
+        CurrentPage++;
+        await LoadLogsAsync();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanGoPrevious))]
+    private async Task PreviousPage()
+    {
+        if (CurrentPage == 0) return;
+        CurrentPage--;
+        await LoadLogsAsync();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanGoPrevious))]
+    private async Task FirstPage()
+    {
+        if (CurrentPage == 0) return;
+        CurrentPage = 0;
+        await LoadLogsAsync();
+    }
+
     [RelayCommand]
     private void ResetFilters()
     {
@@ -176,7 +214,13 @@ public partial class MainViewModel : ObservableObject
 
     partial void OnSinceLastStartEnabledChanged(bool value)
     {
-        _ = LoadLogsAsync();
+        _ = ReloadFirstPageAsync();
+    }
+
+    private async Task ReloadFirstPageAsync()
+    {
+        CurrentPage = 0;
+        await LoadLogsAsync();
     }
 
     [RelayCommand]
@@ -228,12 +272,14 @@ public partial class MainViewModel : ObservableObject
                 if (startTime is not null)
                     filter.DateFrom = startTime.Value;
             }
+            var pageSize = SelectedConnection.MaxRows;
             var results = await _repository.GetLogsAsync(
                 connectionString,
                 SelectedConnection.TableName,
-                SelectedConnection.MaxRows,
+                pageSize,
                 filter,
                 SelectedConnection.CommandTimeout,
+                CurrentPage,
                 token);
 
             if (token.IsCancellationRequested) return;
@@ -242,11 +288,15 @@ public partial class MainViewModel : ObservableObject
             foreach (var entry in results)
                 Logs.Add(entry);
 
+            // A full page means there may be more rows to load
+            CanGoNext = Logs.Count == pageSize;
+            CanGoPrevious = CurrentPage > 0;
+
             ErrorMessage = string.Empty;
             LastRefresh = $"Last update: {DateTime.Now:HH:mm:ss}";
             StatusMessage = Logs.Count == 0
                 ? "No data matching filters."
-                : $"{Logs.Count} entrie(s)";
+                : $"Page {CurrentPage + 1} — {Logs.Count} entrie(s)";
         }
         catch (OperationCanceledException)
         {
